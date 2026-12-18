@@ -1,0 +1,839 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101820">
+  <title>Pixel Snake - Retro Arcade</title>
+
+  <style>
+    :root {
+      --bg: #101820;
+      --panel: #192833;
+      --mint: #a7f070;
+      --mint-dark: #5ca849;
+      --yellow: #ffd166;
+      --text: #f2f6e9;
+      --muted: #9db0b7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 16px;
+      display: grid;
+      place-items: center;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(#29404a 1px, transparent 1px);
+      background-size: 18px 18px;
+      font-family: "Courier New", monospace;
+    }
+
+    .cabinet {
+      width: min(100%, 560px);
+      padding: 22px;
+      border: 4px solid #314b56;
+      border-radius: 10px;
+      background: var(--panel);
+      box-shadow: 0 10px 0 #091116,
+                  0 18px 35px #0008;
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      margin: 0;
+      color: var(--mint);
+      font-size: clamp(20px, 5vw, 30px);
+      letter-spacing: 2px;
+      text-shadow: 3px 3px 0 #315d39;
+    }
+
+    .badge {
+      padding: 6px 8px;
+      border: 2px solid var(--yellow);
+      color: var(--yellow);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .scorebox {
+      padding: 10px 12px;
+      border: 2px solid #38515c;
+      background: #101c24;
+    }
+
+    .scorebox span {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 1px;
+    }
+
+    .scorebox strong {
+      color: var(--yellow);
+      font-size: 23px;
+    }
+
+    .screen-wrap {
+      position: relative;
+      overflow: hidden;
+      border: 5px solid #38515c;
+      background: #0c171b;
+      box-shadow: inset 0 0 0 3px #081014;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      image-rendering: pixelated;
+      touch-action: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      gap: 10px;
+      padding: 20px;
+      text-align: center;
+      background: #081014cc;
+    }
+
+    .overlay[hidden] {
+      display: none;
+    }
+
+    .overlay h2 {
+      margin: 0;
+      color: var(--mint);
+      font-size: clamp(20px, 5vw, 28px);
+      text-shadow: 2px 2px #315d39;
+    }
+
+    .overlay p {
+      margin: 0;
+      color: var(--text);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    button {
+      border: 0;
+      border-radius: 3px;
+      padding: 12px 16px;
+      color: #142018;
+      background: var(--mint);
+      box-shadow: 0 4px 0 var(--mint-dark);
+      font: bold 13px "Courier New", monospace;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:hover {
+      filter: brightness(1.08);
+    }
+
+    button:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--mint-dark);
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--yellow);
+      outline-offset: 4px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .actions button {
+      flex: 1;
+    }
+
+    .actions .secondary {
+      color: var(--text);
+      background: #223846;
+      box-shadow: 0 4px 0 #14232c;
+    }
+
+    .help {
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.7;
+      text-align: center;
+    }
+
+    .mobile-controls {
+      display: none;
+      width: 180px;
+      margin: 18px auto 0;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .mobile-controls button {
+      min-height: 46px;
+      padding: 8px;
+      color: var(--text);
+      background: #223846;
+      box-shadow: 0 3px 0 #14232c;
+      font-size: 18px;
+    }
+
+    .mobile-controls .empty {
+      visibility: hidden;
+    }
+
+    @media (max-width: 600px) {
+      .cabinet {
+        padding: 14px;
+      }
+
+      .mobile-controls {
+        display: grid;
+      }
+
+      .help {
+        font-size: 9px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="cabinet">
+
+    <header class="topline">
+      <h1 class="brand">PIXEL SNAKE</h1>
+      <div class="badge">★ RETRO ARCADE ★</div>
+    </header>
+
+    <section class="scoreboard">
+      <div class="scorebox">
+        <span>SKOR</span>
+        <strong id="score">000</strong>
+      </div>
+
+      <div class="scorebox">
+        <span>SKOR TERTINGGI</span>
+        <strong id="best">000</strong>
+      </div>
+    </section>
+
+    <div class="screen-wrap">
+
+      <canvas
+        id="game"
+        width="480"
+        height="480">
+      </canvas>
+
+      <div class="overlay" id="overlay">
+
+        <h2 id="overlayTitle">
+          SIAP BERMAIN?
+        </h2>
+
+        <p id="overlayText">
+          Makan apel, tumbuh lebih panjang,
+          <br>
+          dan jangan menabrak dirimu sendiri!
+        </p>
+
+        <button id="startBtn">
+          MULAI GAME
+        </button>
+
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="pauseBtn" class="secondary">
+        JEDA
+      </button>
+
+      <button id="restartBtn">
+        ULANGI
+      </button>
+    </div>
+
+    <div class="mobile-controls">
+
+      <button class="empty" tabindex="-1">·</button>
+      <button data-dir="up">▲</button>
+      <button class="empty" tabindex="-1">·</button>
+
+      <button data-dir="left">◀</button>
+      <button data-dir="down">▼</button>
+      <button data-dir="right">▶</button>
+
+    </div>
+
+    <p class="help">
+      KONTROL: TOMBOL PANAH / WASD
+      <br>
+      SPASI UNTUK JEDA
+      <br>
+      MAKAN APEL MERAH UNTUK MENAMBAH SKOR
+    </p>
+
+  </main>
+
+  <script>
+    (() => {
+
+      // Mengambil elemen HTML
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+
+      const scoreEl = document.getElementById('score');
+      const bestEl = document.getElementById('best');
+
+      const overlay = document.getElementById('overlay');
+      const overlayTitle = document.getElementById('overlayTitle');
+      const overlayText = document.getElementById('overlayText');
+
+      const startBtn = document.getElementById('startBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const restartBtn = document.getElementById('restartBtn');
+
+      // Pengaturan ukuran permainan
+      const tile = 24;
+      const tiles = canvas.width / tile;
+
+      // Posisi awal ular
+      const initialSnake = [
+        { x: 9, y: 10 },
+        { x: 8, y: 10 },
+        { x: 7, y: 10 }
+      ];
+
+      let snake = [];
+      let food = { x: 15, y: 10 };
+
+      let direction = { x: 1, y: 0 };
+      let nextDirection = { x: 1, y: 0 };
+
+      let score = 0;
+
+      let best = Number(
+        localStorage.getItem('pixelSnakeBest') || 0
+      );
+
+      let state = 'ready';
+
+      let lastTime = 0;
+      let accumulator = 0;
+      let stepTime = 125;
+
+      bestEl.textContent = formatScore(best);
+
+      // Format skor menjadi tiga digit
+      function formatScore(value) {
+        return String(value).padStart(3, '0');
+      }
+
+      // Reset permainan
+      function resetGame() {
+
+        snake = initialSnake.map(part => ({
+          ...part
+        }));
+
+        direction = { x: 1, y: 0 };
+        nextDirection = { x: 1, y: 0 };
+
+        score = 0;
+        stepTime = 125;
+        accumulator = 0;
+
+        scoreEl.textContent = formatScore(score);
+
+        placeFood();
+        draw();
+      }
+
+      // Membuat apel di posisi acak
+      function placeFood() {
+
+        do {
+          food = {
+            x: Math.floor(Math.random() * tiles),
+            y: Math.floor(Math.random() * tiles)
+          };
+
+        } while (
+          snake.some(
+            part => part.x === food.x &&
+                    part.y === food.y
+          )
+        );
+      }
+
+      // Menampilkan overlay
+      function setOverlay(title, message, buttonLabel) {
+
+        overlayTitle.textContent = title;
+        overlayText.innerHTML = message;
+        startBtn.textContent = buttonLabel;
+
+        overlay.hidden = false;
+      }
+
+      // Memulai game
+      function startGame() {
+
+        if (state === 'ready' || state === 'over') {
+          resetGame();
+        }
+
+        state = 'running';
+
+        overlay.hidden = true;
+        lastTime = 0;
+
+        pauseBtn.textContent = 'JEDA';
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      // Pause dan melanjutkan permainan
+      function togglePause() {
+
+        if (state === 'running') {
+
+          state = 'paused';
+
+          setOverlay(
+            'DIJEDA',
+            'Tekan LANJUT untuk kembali bermain.',
+            'LANJUT'
+          );
+
+          pauseBtn.textContent = 'LANJUT';
+
+        } else if (state === 'paused') {
+
+          startGame();
+        }
+      }
+
+      // Ketika game berakhir
+      function endGame() {
+
+        state = 'over';
+
+        if (score > best) {
+
+          best = score;
+
+          localStorage.setItem(
+            'pixelSnakeBest',
+            String(best)
+          );
+
+          bestEl.textContent = formatScore(best);
+        }
+
+        setOverlay(
+          'GAME OVER',
+          `Skor kamu: ${formatScore(score)}
+          <br>Coba lagi dan pecahkan rekor!`,
+          'MAIN LAGI'
+        );
+
+        pauseBtn.textContent = 'JEDA';
+      }
+
+      // Mengubah arah ular
+      function changeDirection(x, y) {
+
+        // Mencegah ular bergerak berlawanan arah
+        if (
+          x === -direction.x &&
+          y === -direction.y
+        ) {
+          return;
+        }
+
+        nextDirection = { x, y };
+
+        if (state === 'ready') {
+          startGame();
+        }
+      }
+
+      // Logika pergerakan ular
+      function update() {
+
+        direction = { ...nextDirection };
+
+        const head = {
+          x: snake[0].x + direction.x,
+          y: snake[0].y + direction.y
+        };
+
+        // Cek tabrakan dengan dinding
+        const hitWall =
+          head.x < 0 ||
+          head.x >= tiles ||
+          head.y < 0 ||
+          head.y >= tiles;
+
+        // Cek apakah ular memakan apel
+        const eating =
+          head.x === food.x &&
+          head.y === food.y;
+
+        const bodyToCheck = eating
+          ? snake
+          : snake.slice(0, -1);
+
+        // Cek tabrakan dengan tubuh sendiri
+        const hitSelf = bodyToCheck.some(
+          part =>
+            part.x === head.x &&
+            part.y === head.y
+        );
+
+        if (hitWall || hitSelf) {
+          endGame();
+          return;
+        }
+
+        // Tambahkan kepala ular
+        snake.unshift(head);
+
+        if (eating) {
+
+          // Tambahkan skor
+          score += 10;
+
+          scoreEl.textContent = formatScore(score);
+
+          // Semakin tinggi skor, semakin cepat
+          stepTime = Math.max(
+            65,
+            125 - Math.floor(score / 50) * 5
+          );
+
+          placeFood();
+
+        } else {
+
+          // Hapus ekor jika tidak makan
+          snake.pop();
+        }
+      }
+
+      // Menggambar grid retro
+      function drawGrid() {
+
+        ctx.fillStyle = '#0c171b';
+
+        ctx.fillRect(
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
+
+        ctx.strokeStyle = '#17282b';
+        ctx.lineWidth = 1;
+
+        for (let i = 0; i <= tiles; i++) {
+
+          ctx.beginPath();
+          ctx.moveTo(i * tile, 0);
+          ctx.lineTo(i * tile, canvas.height);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(0, i * tile);
+          ctx.lineTo(canvas.width, i * tile);
+          ctx.stroke();
+        }
+      }
+
+      // Menggambar seluruh objek game
+      function draw() {
+
+        drawGrid();
+
+        // Gambar apel merah
+        ctx.fillStyle = '#ff6b6b';
+
+        ctx.fillRect(
+          food.x * tile + 5,
+          food.y * tile + 6,
+          14,
+          14
+        );
+
+        ctx.fillRect(
+          food.x * tile + 8,
+          food.y * tile + 3,
+          8,
+          4
+        );
+
+        // Daun apel
+        ctx.fillStyle = '#a7f070';
+
+        ctx.fillRect(
+          food.x * tile + 14,
+          food.y * tile + 2,
+          6,
+          4
+        );
+
+        // Gambar tubuh ular
+        snake.forEach((part, index) => {
+
+          const inset = index === 0 ? 2 : 3;
+
+          ctx.fillStyle = index === 0
+            ? '#d0ff9b'
+            : '#80cf60';
+
+          ctx.fillRect(
+            part.x * tile + inset,
+            part.y * tile + inset,
+            tile - inset * 2,
+            tile - inset * 2
+          );
+
+          ctx.fillStyle = index === 0
+            ? '#a7f070'
+            : '#5ca849';
+
+          ctx.fillRect(
+            part.x * tile + inset + 3,
+            part.y * tile + inset + 3,
+            tile - inset * 2 - 6,
+            4
+          );
+        });
+
+        // Menggambar mata ular
+        if (snake.length) {
+
+          const head = snake[0];
+
+          ctx.fillStyle = '#102018';
+
+          if (direction.x !== 0) {
+
+            ctx.fillRect(
+              head.x * tile +
+                (direction.x > 0 ? 15 : 6),
+              head.y * tile + 6,
+              3,
+              3
+            );
+
+            ctx.fillRect(
+              head.x * tile +
+                (direction.x > 0 ? 15 : 6),
+              head.y * tile + 15,
+              3,
+              3
+            );
+
+          } else {
+
+            ctx.fillRect(
+              head.x * tile + 6,
+              head.y * tile +
+                (direction.y > 0 ? 15 : 6),
+              3,
+              3
+            );
+
+            ctx.fillRect(
+              head.x * tile + 15,
+              head.y * tile +
+                (direction.y > 0 ? 15 : 6),
+              3,
+              3
+            );
+          }
+        }
+      }
+
+      // Game loop
+      function gameLoop(timestamp) {
+
+        if (state !== 'running') return;
+
+        if (!lastTime) {
+          lastTime = timestamp;
+        }
+
+        const delta = Math.min(
+          timestamp - lastTime,
+          100
+        );
+
+        lastTime = timestamp;
+        accumulator += delta;
+
+        while (
+          accumulator >= stepTime &&
+          state === 'running'
+        ) {
+          update();
+          accumulator -= stepTime;
+        }
+
+        draw();
+
+        if (state === 'running') {
+          requestAnimationFrame(gameLoop);
+        }
+      }
+
+      // Kontrol keyboard
+      const keyDirections = {
+
+        ArrowUp: [0, -1],
+        w: [0, -1],
+        W: [0, -1],
+
+        ArrowDown: [0, 1],
+        s: [0, 1],
+        S: [0, 1],
+
+        ArrowLeft: [-1, 0],
+        a: [-1, 0],
+        A: [-1, 0],
+
+        ArrowRight: [1, 0],
+        d: [1, 0],
+        D: [1, 0]
+      };
+
+      window.addEventListener('keydown', event => {
+
+        if (keyDirections[event.key]) {
+
+          event.preventDefault();
+
+          const [x, y] = keyDirections[event.key];
+
+          changeDirection(x, y);
+
+        } else if (event.code === 'Space') {
+
+          event.preventDefault();
+
+          if (
+            state === 'running' ||
+            state === 'paused'
+          ) {
+            togglePause();
+
+          } else if (
+            state === 'ready' ||
+            state === 'over'
+          ) {
+            startGame();
+          }
+        }
+      });
+
+      // Kontrol tombol layar untuk HP
+      document.querySelectorAll('[data-dir]').forEach(button => {
+
+        button.addEventListener('click', () => {
+
+          const directions = {
+
+            up: [0, -1],
+            down: [0, 1],
+            left: [-1, 0],
+            right: [1, 0]
+
+          };
+
+          const [x, y] = directions[button.dataset.dir];
+
+          changeDirection(x, y);
+        });
+      });
+
+      // Tombol mulai
+      startBtn.addEventListener('click', () => {
+        startGame();
+      });
+
+      // Tombol jeda
+      pauseBtn.addEventListener('click', () => {
+
+        if (
+          state === 'running' ||
+          state === 'paused'
+        ) {
+          togglePause();
+        }
+      });
+
+      // Tombol ulangi
+      restartBtn.addEventListener('click', () => {
+
+        resetGame();
+
+        state = 'ready';
+
+        setOverlay(
+          'SIAP BERMAIN?',
+          'Makan apel, tumbuh lebih panjang,<br>dan jangan menabrak dirimu sendiri!',
+          'MULAI GAME'
+        );
+
+        pauseBtn.textContent = 'JEDA';
+      });
+
+      // Inisialisasi game
+      resetGame();
+
+      setOverlay(
+        'SIAP BERMAIN?',
+        'Makan apel, tumbuh lebih panjang,<br>dan jangan menabrak dirimu sendiri!',
+        'MULAI GAME'
+      );
+
+    })();
+  </script>
+
+</body>
+</html>
